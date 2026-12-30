@@ -24,30 +24,30 @@ public class InvTweaks implements CommandExecutor {
 				if(args[0].equalsIgnoreCase("togglechestsorting")) {
 					Config.toggleSorting(dataFolder, Config.CHEST);
 					if(Config.isSortingEnabled(dataFolder, Config.CHEST)) {
-						sender.sendMessage("[InvTweaks] §aChest sorting was enabled!");
+						sender.sendMessage("[InvTweaks] Â§aChest sorting was enabled!");
 					} else {
-						sender.sendMessage("[InvTweaks] §cChest sorting was disabled!");
+						sender.sendMessage("[InvTweaks] Â§cChest sorting was disabled!");
 					}
 				} else if(args[0].equalsIgnoreCase("togglebarrelsorting")) {
 					Config.toggleSorting(dataFolder, Config.BARREL);
 					if(Config.isSortingEnabled(dataFolder, Config.BARREL)) {
-						sender.sendMessage("[InvTweaks] §aBarrel sorting was enabled!");
+						sender.sendMessage("[InvTweaks] Â§aBarrel sorting was enabled!");
 					} else {
-						sender.sendMessage("[InvTweaks] §cBarrel sorting was disabled!");
+						sender.sendMessage("[InvTweaks] Â§cBarrel sorting was disabled!");
 					}
 				} else if(args[0].equalsIgnoreCase("toggleendersorting")) {
 					Config.toggleSorting(dataFolder, Config.ENDER);
 					if(Config.isSortingEnabled(dataFolder, Config.ENDER)) {
-						sender.sendMessage("[InvTweaks] §aEnder chest sorting was enabled!");
+						sender.sendMessage("[InvTweaks] Â§aEnder chest sorting was enabled!");
 					} else {
-						sender.sendMessage("[InvTweaks] §cEnder chest sorting was disabled!");
+						sender.sendMessage("[InvTweaks] Â§cEnder chest sorting was disabled!");
 					}
 				} else if(args[0].equalsIgnoreCase("toggleshulkersorting")) {
 					Config.toggleSorting(dataFolder, Config.SHULKER);
 					if(Config.isSortingEnabled(dataFolder, Config.SHULKER)) {
-						sender.sendMessage("[InvTweaks] §aShulker box sorting was enabled!");
+						sender.sendMessage("[InvTweaks] Â§aShulker box sorting was enabled!");
 					} else {
-						sender.sendMessage("[InvTweaks] §cShulker box sorting was disabled!");
+						sender.sendMessage("[InvTweaks] Â§cShulker box sorting was disabled!");
 					}
 				}
 			}
