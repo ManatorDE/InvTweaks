@@ -1,6 +1,6 @@
 name: InvTweaks
 prefix: InvTweaks
-version: 0.0.3
+version: ${project.version}
 author: ManatorDE
 api-version: 1.17
 main: de.manator.invtweaks.Main
