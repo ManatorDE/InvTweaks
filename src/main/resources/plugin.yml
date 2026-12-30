@@ -1,0 +1,29 @@
+name: InvTweaks
+prefix: InvTweaks
+version: ${project.version}
+author: ManatorDE
+api-version: '1.21.11'
+main: de.manator.invtweaks.Main
+website: https://dev.bukkit.org/projects/invtweaks
+folia-supported: true
+commands:
+  sort:
+    description: Sorts your inventory and changes your personal settings
+    usage: /<command> [auto|refill|click|lock]
+    permission: invtweaks.sort
+  stash:
+    description: Moves items into containers nearby that already hold the same items
+    permission: invtweaks.stash
+  invtweaks:
+    description: Changes or reloads the config
+    permission: invtweaks.base
+permissions:
+  invtweaks.sort:
+    description: Allows sorting your own inventory
+    default: true
+  invtweaks.stash:
+    description: Allows moving items into containers nearby
+    default: true
+  invtweaks.base:
+    description: Allows changing the config
+    default: op

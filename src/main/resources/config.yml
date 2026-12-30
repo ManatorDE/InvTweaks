@@ -1,0 +1,27 @@
+# Which containers are sorted when a player closes them.
+# Players can turn this off for themselves with /sort auto.
+auto-sort:
+  chest: true
+  barrel: true
+  shulker-box: false
+  ender-chest: false
+
+# How items are sorted: category, name or amount
+sort-by: category
+
+# The order for "sort-by: category". Categories that are missing here come last.
+categories:
+  - blocks
+  - tools
+  - weapons
+  - armor
+  - food
+  - potions
+  - misc
+
+# Whether a right click with shift on an empty slot sorts the inventory or container.
+# Players can turn this off for themselves with /sort click.
+click-sort: true
+
+# How many blocks away /stash looks for containers, from 1 to 16
+stash-radius: 8
