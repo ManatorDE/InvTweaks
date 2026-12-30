@@ -21,6 +21,7 @@ The section of a version is published as its changelog, also for its alpha and b
 - `/invtweaks reload` reloads the config
 - Support for Folia
 - Messages in English and German
+- Sends anonymous statistics to bStats. Server owners can turn this off in `plugins/bStats/config.yml`.
 
 **Fixed**
 

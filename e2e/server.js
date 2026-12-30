@@ -48,6 +48,9 @@ export class PaperServer {
       'Toggle-Ender-Chest-Sorting: false',
       ''
     ].join('\n'))
+    // Test servers must not show up in the statistics of the plugin
+    await mkdir(join(server.folder, 'plugins/bStats'), { recursive: true })
+    await writeFile(join(server.folder, 'plugins/bStats/config.yml'), 'enabled: false\nserverUuid: 00000000-0000-0000-0000-000000000000\n')
     await writeFile(join(server.folder, 'server.properties'), [
       'server-ip=127.0.0.1',
       `server-port=${server.port}`,
