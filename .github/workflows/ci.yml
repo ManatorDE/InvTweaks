@@ -3,6 +3,7 @@ name: CI
 # Checks every pull request and every push to the branches below.
 # main, beta and alpha also publish: on CurseForge if the version has no tag yet, on Modrinth if Modrinth doesn't have
 # it yet. After that, it is announced on Discord and entered on dev.manator.org.
+# CodeQL, Java 25 and the end-to-end tests are skipped if they can't find anything new: .github/scripts/choose-tests.sh
 # main publishes the version from pom.xml, beta and alpha add a number, for example 1.0.0-beta.1.
 on:
   pull_request:
@@ -15,10 +16,11 @@ on:
 permissions:
   contents: read
 
-# Two merges into the same branch must not publish at the same time, or both would get the same version
+# Two merges into the same branch must not publish at the same time, or both would get the same version.
+# A new commit in a pull request cancels the run of the previous one.
 concurrency:
-  group: ci-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: false
+  group: ci-${{ github.event_name == 'push' && github.ref || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   MODRINTH_PROJECT: invtweaks-plugin
@@ -28,7 +30,12 @@ jobs:
     name: Build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: read # earlier runs of the pull request
+      contents: read
+      pull-requests: read
     outputs:
+      full: ${{ steps.tests.outputs.full }}
       version: ${{ steps.version.outputs.version }}
       # stable, beta or alpha. Empty if there is nothing to publish.
       channel: ${{ steps.version.outputs.channel }}
@@ -44,6 +51,12 @@ jobs:
           BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
           MODRINTH_TOKEN: ${{ github.event_name == 'push' && secrets.MODRINTH_TOKEN || '' }}
         run: .github/scripts/prepare-release.sh "$BRANCH"
+      - name: Choose the tests
+        id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/scripts/choose-tests.sh "$VERSION"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -90,6 +103,8 @@ jobs:
 
   java25:
     name: Tests on Java 25
+    needs: build
+    if: needs.build.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -106,6 +121,8 @@ jobs:
 
   codeql:
     name: CodeQL
+    needs: build
+    if: needs.build.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -169,6 +186,8 @@ jobs:
           persist-credentials: false
       - name: Test the message on Discord
         run: .github/scripts/test-notify-discord.sh
+      - name: Test the choice of the tests
+        run: .github/scripts/test-choose-tests.sh
       - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
@@ -178,6 +197,7 @@ jobs:
   e2e:
     name: End-to-end (${{ matrix.minecraft }})
     needs: build
+    if: needs.build.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

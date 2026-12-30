@@ -17,6 +17,7 @@ This compiles the plugin, runs the tests and all quality checks, and writes the 
 - At least 90 % of the lines and 80 % of the branches must be covered.
 - No unused and no duplicated code. PMD and CPD check this.
 - CI also runs CodeQL, scans the history for secrets and rejects dependencies with known vulnerabilities of high severity or above.
+- CodeQL, the tests on Java 25 and the end-to-end tests are skipped if a pull request only changes documentation, and after a merge if the pull request already passed with the same files and nothing gets published.
 
 ## End-to-end tests
 
