@@ -1,7 +1,7 @@
 # InvTweaks
 This plugin adds simple inventory sorting and more to your Spigot, Paper or Folia server!
 
-It needs Minecraft 1.21.11 or newer and Java 21 or newer. For older servers, use version 0.0.4.
+It needs Minecraft 1.21.11 or newer and Java 21 or newer.
 
 # Features:
 - Sorts chests, barrels, shulker boxes and ender chests when you close them
