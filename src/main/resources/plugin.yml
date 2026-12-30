@@ -2,15 +2,17 @@ name: InvTweaks
 prefix: InvTweaks
 version: ${project.version}
 author: ManatorDE
-api-version: 1.17
+api-version: '1.21.11'
 main: de.manator.invtweaks.Main
 website: https://dev.bukkit.org/projects/invtweaks
+folia-supported: true
 commands:
   sort:
-    description: Sorts your inventory
+    description: Sorts your inventory and changes your personal settings
+    usage: /<command> [auto|refill]
     permission: invtweaks.sort
   invtweaks:
-    description: Base command for configs
+    description: Changes or reloads the config
     permission: invtweaks.base
 permissions:
   invtweaks.sort:

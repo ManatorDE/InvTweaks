@@ -2,7 +2,7 @@
 
 ## Building
 
-You need JDK 17 or newer and Maven.
+You need JDK 21 or newer and Maven.
 
 ```
 mvn verify
@@ -20,7 +20,6 @@ This compiles the plugin, runs the tests and all quality checks, and writes the 
 
 ## Exceptions
 
-- `config/pmd-baseline.properties` and `config/cpd-baseline.properties` list findings from before the checks existed, mainly the sorting code that `SortCMD` and `InvCloseEvent` both contain. They were left alone so that introducing the checks did not change the plugin's behavior. Remove a line once its code is cleaned up, and do not add new ones.
 - There are no end-to-end tests on a real server. The integration tests load the plugin into a server simulated by MockBukkit.
 
 ## Releasing

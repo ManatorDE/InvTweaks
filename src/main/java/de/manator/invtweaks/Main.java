@@ -1,32 +1,33 @@
 package de.manator.invtweaks;
 
-import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import de.manator.invtweaks.commands.InvTweaks;
-import de.manator.invtweaks.commands.InvTweaksTab;
-import de.manator.invtweaks.commands.SortCMD;
-import de.manator.invtweaks.events.BlockPlaceEvent;
-import de.manator.invtweaks.events.InvCloseEvent;
-import de.manator.invtweaks.events.ItemBreakEvent;
+import de.manator.invtweaks.commands.ConfigCommand;
+import de.manator.invtweaks.commands.SortCommand;
+import de.manator.invtweaks.listeners.ContainerCloseListener;
+import de.manator.invtweaks.listeners.HandRefillListener;
 
 public class Main extends JavaPlugin {
-	
+
 	@Override
 	public void onEnable() {
-		getLogger().info("Registering events...");
-		Bukkit.getPluginManager().registerEvents(new InvCloseEvent(getDataFolder()), this);
-		Bukkit.getPluginManager().registerEvents(new ItemBreakEvent(this), this);
-		Bukkit.getPluginManager().registerEvents(new BlockPlaceEvent(this), this);
-		getLogger().info("Done!");
-		getLogger().info("Registering commands...");
-		Bukkit.getPluginCommand("sort").setExecutor(new SortCMD());
-		Bukkit.getPluginCommand("invtweaks").setExecutor(new InvTweaks(getDataFolder()));
-		Bukkit.getPluginCommand("invtweaks").setTabCompleter(new InvTweaksTab());
-		getLogger().info("Done!");
-		getLogger().info("Creating missing files...");
-		Config.createConfig(getDataFolder());
-		getLogger().info("Done!");
+		SettingsStore settings = new SettingsStore(this);
+		settings.reload();
+		PlayerPreferences preferences = new PlayerPreferences(this);
+
+		getServer().getPluginManager().registerEvents(new ContainerCloseListener(settings, preferences), this);
+		getServer().getPluginManager().registerEvents(new HandRefillListener(preferences, PlayerTasks.create(this)),
+				this);
+		register("sort", new SortCommand(settings, preferences));
+		register("invtweaks", new ConfigCommand(settings));
 	}
-	
+
+	private void register(String name, TabExecutor executor) {
+		PluginCommand command = getCommand(name);
+		command.setExecutor(executor);
+		command.setTabCompleter(executor);
+	}
+
 }
