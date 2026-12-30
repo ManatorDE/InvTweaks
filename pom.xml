@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>InvTweaks</groupId>
   <artifactId>InvTweaks</artifactId>
-  <version>0.0.3</version>
+  <version>0.0.4</version>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>

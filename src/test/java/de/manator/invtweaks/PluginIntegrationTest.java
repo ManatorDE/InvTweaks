@@ -5,17 +5,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.entity.ChestedHorse;
+import org.bukkit.entity.minecart.StorageMinecart;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.permissions.PermissionDefault;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -94,6 +100,33 @@ class PluginIntegrationTest extends MockServerTest {
 		assertFalse(isSortedOnClose(InventoryType.DISPENSER));
 	}
 
+	@ParameterizedTest
+	@EnumSource(names = { "CHEST", "BARREL", "SHULKER_BOX", "ENDER_CHEST" })
+	void menusOfOtherPluginsAreNotSorted(InventoryType type) {
+		Config.toggleSorting(plugin.getDataFolder(), Config.SHULKER);
+		Config.toggleSorting(plugin.getDataFolder(), Config.ENDER);
+
+		assertFalse(isSortedOnClose(inventory(null, type)));
+	}
+
+	@Test
+	void doubleChestsAndChestVehiclesAreSorted() {
+		assertTrue(isSortedOnClose(inventory(new DoubleChest(null), InventoryType.CHEST)));
+		assertTrue(isSortedOnClose(inventory(holder(StorageMinecart.class), InventoryType.CHEST)));
+	}
+
+	@Test
+	void saddlebagsAreNotSorted() {
+		assertFalse(isSortedOnClose(inventory(holder(ChestedHorse.class), InventoryType.CHEST)));
+	}
+
+	@Test
+	void everyPlayerMaySortButOnlyOperatorsMayChangeTheConfig() {
+		// MockBukkit ignores the defaults, so this checks what the plugin declares
+		assertEquals(PermissionDefault.TRUE, defaultOf("invtweaks.sort"));
+		assertEquals(PermissionDefault.OP, defaultOf("invtweaks.base"));
+	}
+
 	@Test
 	void lastPlacedBlockIsRefilledInTheMainHand() {
 		inv.setItemInMainHand(new ItemStack(Material.STONE));
@@ -134,14 +167,75 @@ class PluginIntegrationTest extends MockServerTest {
 	@ParameterizedTest
 	@EnumSource(names = { "HAND", "OFF_HAND" })
 	void nothingIsRefilledWithoutAMatchingSpare(EquipmentSlot hand) {
-		ItemStack last = new ItemStack(Material.STONE);
-		inv.setItem(hand, last);
+		inv.setItem(hand, new ItemStack(Material.STONE));
 		inv.setItem(SPARE_SLOT, new ItemStack(Material.DIRT));
 
 		placeStone(hand);
 
-		assertEquals(last, inv.getItem(hand));
+		assertTrue(isEmpty(hand));
 		assertEquals(new ItemStack(Material.DIRT), inv.getItem(SPARE_SLOT));
+	}
+
+	@Test
+	void cancelledPlacingKeepsTheLastBlock() {
+		inv.setItemInMainHand(new ItemStack(Material.STONE));
+		inv.setItem(SPARE_SLOT, SPARE_STONE);
+
+		place(Material.STONE, EquipmentSlot.HAND, true);
+
+		assertEquals(new ItemStack(Material.STONE), inv.getItemInMainHand());
+		assertEquals(SPARE_STONE, inv.getItem(SPARE_SLOT));
+	}
+
+	/** In creative mode, placing does not use up the item. */
+	@Test
+	void nothingIsRefilledWhenTheItemStaysInTheHand() {
+		inv.setItemInMainHand(new ItemStack(Material.STONE));
+		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		Block block = player.getWorld().getBlockAt(0, 10, 0);
+
+		server.getPluginManager().callEvent(new BlockPlaceEvent(block, block.getState(), block,
+				inv.getItemInMainHand(), player, true, EquipmentSlot.HAND));
+		server.getScheduler().performOneTick();
+
+		assertEquals(new ItemStack(Material.STONE), inv.getItemInMainHand());
+		assertEquals(SPARE_STONE, inv.getItem(SPARE_SLOT));
+	}
+
+	@Test
+	void itemsThatDifferFromTheirBlockAreRefilled() {
+		ItemStack spare = new ItemStack(Material.REDSTONE, 5);
+		inv.setItemInMainHand(new ItemStack(Material.REDSTONE));
+		inv.setItem(SPARE_SLOT, spare);
+
+		place(Material.REDSTONE_WIRE, EquipmentSlot.HAND, false);
+
+		assertEquals(spare, inv.getItemInMainHand());
+	}
+
+	@Test
+	void brokenArmorNeverReplacesTheHeldItem() {
+		inv.setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD));
+		inv.setChestplate(new ItemStack(Material.IRON_CHESTPLATE));
+		inv.setItem(SPARE_SLOT, new ItemStack(Material.IRON_CHESTPLATE));
+
+		breakItem(EquipmentSlot.CHEST);
+
+		assertEquals(new ItemStack(Material.DIAMOND_SWORD), inv.getItemInMainHand());
+		assertEquals(new ItemStack(Material.IRON_CHESTPLATE), inv.getItem(SPARE_SLOT));
+	}
+
+	@Test
+	void brokenShieldIsReplacedInTheOffHand() {
+		inv.setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD));
+		inv.setItemInOffHand(new ItemStack(Material.SHIELD));
+		inv.setItem(SPARE_SLOT, new ItemStack(Material.SHIELD));
+
+		breakItem(EquipmentSlot.OFF_HAND);
+
+		assertEquals(new ItemStack(Material.DIAMOND_SWORD), inv.getItemInMainHand());
+		assertEquals(new ItemStack(Material.SHIELD), inv.getItemInOffHand());
+		assertNull(inv.getItem(SPARE_SLOT));
 	}
 
 	@Test
@@ -165,24 +259,63 @@ class PluginIntegrationTest extends MockServerTest {
 		assertEquals(new ItemStack(Material.STONE_PICKAXE), inv.getItem(10));
 	}
 
+	private PermissionDefault defaultOf(String permission) {
+		return plugin.getDescription().getPermissions().stream().filter(p -> p.getName().equals(permission))
+				.findFirst().orElseThrow().getDefault();
+	}
+
+	private boolean isEmpty(EquipmentSlot slot) {
+		ItemStack item = inv.getItem(slot);
+		return item == null || item.getType() == Material.AIR;
+	}
+
+	/** An entity with an inventory. MockBukkit has none, and the plugin only looks at its type. */
+	private static InventoryHolder holder(Class<? extends InventoryHolder> type) {
+		return (InventoryHolder) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
+				(proxy, method, args) -> {
+					throw new UnsupportedOperationException(method.getName());
+				});
+	}
+
 	private boolean isSortedOnClose(InventoryType type) {
-		Inventory container = container(type);
+		return isSortedOnClose(container(type));
+	}
+
+	private boolean isSortedOnClose(Inventory container) {
+		container.clear();
 		container.setItem(5, new ItemStack(Material.STONE));
 		openAndClose(container);
 		return container.getItem(0) != null;
 	}
 
 	private void breakIronPickaxe() {
-		ItemStack pickaxe = new ItemStack(Material.IRON_PICKAXE);
-		inv.setItemInMainHand(pickaxe);
-		server.getPluginManager().callEvent(new PlayerItemBreakEvent(player, pickaxe));
+		inv.setItemInMainHand(new ItemStack(Material.IRON_PICKAXE));
+		breakItem(EquipmentSlot.HAND);
+	}
+
+	/** Like a real server, calls the event first and removes the item afterwards. */
+	private void breakItem(EquipmentSlot slot) {
+		server.getPluginManager().callEvent(new PlayerItemBreakEvent(player, inv.getItem(slot)));
+		inv.setItem(slot, null);
+		server.getScheduler().performOneTick();
 	}
 
 	private void placeStone(EquipmentSlot hand) {
+		place(Material.STONE, hand, false);
+	}
+
+	/** Like a real server, calls the event first and uses up the item afterwards, unless the event is cancelled. */
+	private void place(Material placed, EquipmentSlot hand, boolean cancelled) {
 		Block block = player.getWorld().getBlockAt(0, 10, 0);
-		block.setType(Material.STONE);
-		server.getPluginManager().callEvent(new BlockPlaceEvent(block, block.getState(), block, inv.getItem(hand),
-				player, true, hand));
+		block.setType(placed);
+		ItemStack item = inv.getItem(hand);
+		BlockPlaceEvent event = new BlockPlaceEvent(block, block.getState(), block, item, player, true, hand);
+		event.setCancelled(cancelled);
+		server.getPluginManager().callEvent(event);
+		if (!event.isCancelled()) {
+			inv.setItem(hand, item.getAmount() == 1 ? null : new ItemStack(item.getType(), item.getAmount() - 1));
+		}
+		server.getScheduler().performOneTick();
 	}
 
 }
