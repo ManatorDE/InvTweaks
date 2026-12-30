@@ -28,3 +28,6 @@ It needs Minecraft 1.21.11 or newer and Java 21 or newer.
 
 # Config:
 `config.yml` sets which containers are sorted, whether items are sorted by category, name or amount, the order of the categories, whether players can sort by click, and how far `/stash` reaches. Settings from older versions are taken over automatically.
+
+# Statistics:
+The plugin sends anonymous statistics, such as the number of servers and players, to [bStats](https://bstats.org/plugin/bukkit/InvTweaks/36374). To turn this off for all plugins on your server, set `enabled: false` in `plugins/bStats/config.yml`.
