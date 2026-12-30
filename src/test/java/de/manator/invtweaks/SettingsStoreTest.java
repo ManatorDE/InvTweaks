@@ -14,6 +14,8 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class SettingsStoreTest extends MockServerTest {
 
@@ -87,6 +89,16 @@ class SettingsStoreTest extends MockServerTest {
 		ItemStack apple = new ItemStack(Material.APPLE);
 
 		assertEquals(List.of(apple, stone), List.of(store.get().sorter().sort(stone, apple)));
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "0, 1", "5, 5", "1000, 16" })
+	void limitsTheStashRadius(int configured, int used) throws IOException {
+		write("stash-radius: " + configured);
+
+		store.reload();
+
+		assertEquals(used, store.get().stashRadius());
 	}
 
 	private void write(String... lines) throws IOException {

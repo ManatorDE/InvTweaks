@@ -13,13 +13,13 @@ import org.bukkit.inventory.PlayerInventory;
 
 import de.manator.invtweaks.PlayerPreferences;
 import de.manator.invtweaks.PlayerPreferences.Preference;
+import de.manator.invtweaks.PlayerStorage;
 import de.manator.invtweaks.PlayerTasks;
 import de.manator.invtweaks.sorting.ItemSorter;
 
 /** Moves a spare item from the inventory into a hand that was just used up. */
 public class HandRefillListener implements Listener {
 
-	private static final int FIRST_SPARE_SLOT = 9;
 	private static final int OFF_HAND_SLOT = 40;
 
 	private final PlayerPreferences preferences;
@@ -73,7 +73,7 @@ public class HandRefillListener implements Listener {
 		int end = inv.getStorageContents().length;
 		int best = -1;
 		int bestLikeness = -1;
-		for (int slot = FIRST_SPARE_SLOT; slot < end; slot++) {
+		for (int slot = PlayerStorage.FIRST_SLOT; slot < end; slot++) {
 			ItemStack spare = inv.getItem(slot);
 			if (hasType(spare, wanted.getType()) && likeness(spare, wanted) > bestLikeness) {
 				best = slot;
