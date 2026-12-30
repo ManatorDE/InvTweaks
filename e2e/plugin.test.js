@@ -155,6 +155,17 @@ describe('player', withPlayer, () => {
     assert.equal(slot(22), 'empty')
   })
 
+  test('refills the hand after the last food', async () => {
+    // Can be eaten without being hungry
+    await give(0, 'golden_apple', 1)
+    await give(22, 'golden_apple', 5)
+
+    await steve.consume()
+
+    await eventually('the refilled hand', () => slot(FIRST_HOTBAR_SLOT) === 'golden_apple 5')
+    assert.equal(slot(22), 'empty')
+  })
+
   test('replaces a broken tool', async () => {
     await server.command(`setblock ${coordinates()} minecraft:stone`)
     await eventually('the stone', () => steve.blockAt(place)?.name === 'stone')
@@ -195,8 +206,8 @@ describe('player', withPlayer, () => {
   })
 
   test('moves items into both halves of a double chest', async () => {
-    await server.command(`setblock ${coordinates()} minecraft:chest[facing=west,type=left]`)
-    await server.command(`setblock ${place.x} ${place.y} ${place.z + 1} minecraft:chest[facing=west,type=right]`)
+    await server.command(`setblock ${coordinates()} minecraft:chest[facing=west,type=right]`)
+    await server.command(`setblock ${place.x} ${place.y} ${place.z + 1} minecraft:chest[facing=west,type=left]`)
     for (const half of [coordinates(), `${place.x} ${place.y} ${place.z + 1}`]) {
       for (let index = 0; index < 27; index++) {
         await server.command(`item replace block ${half} container.${index} with minecraft:stone 63`)
