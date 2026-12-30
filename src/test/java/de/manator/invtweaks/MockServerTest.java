@@ -1,9 +1,12 @@
 package de.manator.invtweaks;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Proxy;
 
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -24,8 +27,9 @@ abstract class MockServerTest {
 	protected PlayerInventory inv;
 
 	@BeforeEach
-	void startServer() {
+	void startServer() throws IOException {
 		server = MockBukkit.mock();
+		turnOffStatistics();
 		plugin = MockBukkit.load(Main.class);
 		player = server.addPlayer();
 		player.setOp(true);
@@ -35,6 +39,13 @@ abstract class MockServerTest {
 	@AfterEach
 	void stopServer() {
 		MockBukkit.unmock();
+	}
+
+	/** Keeps the simulated servers out of the statistics on bstats.org. */
+	private void turnOffStatistics() throws IOException {
+		YamlConfiguration config = new YamlConfiguration();
+		config.set("enabled", false);
+		config.save(new File(server.getPluginManager().getParentTemporaryDirectory(), "bStats/config.yml"));
 	}
 
 	/** A container that stands in the world, or the player's own ender chest. */

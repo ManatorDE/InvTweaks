@@ -2,6 +2,7 @@ package de.manator.invtweaks;
 
 import java.util.List;
 
+import org.bstats.bukkit.Metrics;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.event.Listener;
@@ -15,6 +16,9 @@ import de.manator.invtweaks.listeners.ContainerCloseListener;
 import de.manator.invtweaks.listeners.HandRefillListener;
 
 public class Main extends JavaPlugin {
+
+	/** The id of the plugin on bstats.org. */
+	private static final int BSTATS_ID = 36374;
 
 	@Override
 	public void onEnable() {
@@ -34,6 +38,8 @@ public class Main extends JavaPlugin {
 		register("sort", new SortCommand(settings, preferences, storage, lockMenu));
 		register("stash", new StashCommand(settings, storage));
 		register("invtweaks", new ConfigCommand(settings));
+
+		new Metrics(this, BSTATS_ID);
 	}
 
 	private void register(String name, TabExecutor executor) {
