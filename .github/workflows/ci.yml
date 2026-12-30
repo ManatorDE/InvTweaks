@@ -1,22 +1,30 @@
 name: CI
 
+# Checks every pull request and every push to main. On main, a new version is also published: on CurseForge if it has no
+# tag yet, on Modrinth if Modrinth doesn't have it yet. After that, it is announced on Discord and entered on
+# dev.manator.org.
 on:
   pull_request:
   push:
     branches: [main]
   schedule:
     - cron: "17 4 * * 1"
-  # Lets the release workflow run exactly the same checks
-  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # Minecraft versions shown on CurseForge and Modrinth. Add new ones here.
+  GAME_VERSIONS: 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1
 
 jobs:
   build:
     name: Build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,10 +36,28 @@ jobs:
           cache: maven
       - name: Compile, test, check coverage and code quality
         run: mvn --batch-mode --no-transfer-progress verify
+      - name: Check that CHANGELOG.md describes the version
+        id: version
+        run: |
+          version=$(mvn --quiet --batch-mode help:evaluate -Dexpression=project.version -DforceStdout)
+          if ! grep -qxF "## $version" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section '## $version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check that the website entry has all commands
+        run: |
+          expected=$(yq '.commands | keys | .[]' src/main/resources/plugin.yml | sort)
+          actual=$(jq -r '.commands[].base' website/invtweaks.json | sort)
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::The commands in website/invtweaks.json and plugin.yml differ"
+            diff <(echo "$expected") <(echo "$actual") || true
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugin
-          path: target/InvTweaks-*.jar
+          path: target/InvTweaks-${{ steps.version.outputs.version }}.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -108,3 +134,180 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+
+  workflows:
+    name: Workflow check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+
+  # Installs the plugin on real Paper servers and uses it with a player
+  e2e:
+    name: End-to-end (${{ matrix.minecraft }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # "player" is the version for the simulated player. Mineflayer supports new Minecraft versions later than
+          # Paper, without it only the console is tested.
+          - { minecraft: 1.21.11, java: 21, player: 1.21.11 }
+          - { minecraft: 26.1.2, java: 25, player: 26.1.2 }
+          - { minecraft: 26.4.1, java: 25, player: "" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: dist
+      - name: Download Paper
+        env:
+          MINECRAFT: ${{ matrix.minecraft }}
+        run: .github/scripts/download-paper.sh "$MINECRAFT" "$RUNNER_TEMP/paper.jar"
+      - name: Test
+        working-directory: e2e
+        env:
+          PLAYER_VERSION: ${{ matrix.player }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          npm ci --ignore-scripts
+          SERVER_JAR="$RUNNER_TEMP/paper.jar" PLUGIN_JAR="../dist/InvTweaks-$VERSION.jar" npm test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-${{ matrix.minecraft }}
+          path: e2e/results/
+          if-no-files-found: ignore
+
+  publish-curseforge:
+    name: Publish on CurseForge
+    needs: [build, java25, codeql, secrets, workflows, e2e]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      published: ${{ steps.check.outputs.publish }}
+    permissions:
+      contents: write # for the version tag
+    concurrency:
+      group: publish-curseforge
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The tag marks a version as published, so merges without a new version publish nothing
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -qxF "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "::notice::Version $VERSION is already published. Raise the version in pom.xml and describe it in CHANGELOG.md to publish a new one."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.check.outputs.publish == 'true'
+        with:
+          name: plugin
+          path: dist
+      - name: Publish
+        if: steps.check.outputs.publish == 'true'
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: 593817
+        run: .github/scripts/publish-curseforge.sh "$VERSION" "dist/InvTweaks-$VERSION.jar"
+      - name: Tag the published version
+        if: steps.check.outputs.publish == 'true'
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$GITHUB_SHA" --silent
+
+  # A job of its own, so a problem with one site doesn't stop the other. It needs no tag, because Modrinth tells which
+  # versions it already has.
+  publish-modrinth:
+    name: Publish on Modrinth
+    needs: [build, java25, codeql, secrets, workflows, e2e]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      published: ${{ steps.modrinth.outputs.published }}
+      project_status: ${{ steps.modrinth.outputs.project_status }}
+    concurrency:
+      group: publish-modrinth
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugin
+          path: dist
+      - name: Publish
+        id: modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT: invtweaks-plugin
+          LOADERS: paper spigot folia
+          VERSION: ${{ needs.build.outputs.version }}
+        run: .github/scripts/publish-modrinth.sh "$VERSION" "dist/InvTweaks-$VERSION.jar"
+
+  # Runs once both sites are done, so there is only one message for each version. If one of them fails, the message
+  # follows after its job was re-run.
+  notify-discord:
+    name: Announce on Discord
+    needs: [build, publish-curseforge, publish-modrinth]
+    if: needs.publish-curseforge.outputs.published == 'true' || needs.publish-modrinth.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Send a message
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MODRINTH_STATUS: ${{ needs.publish-modrinth.outputs.project_status }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: .github/scripts/notify-discord.sh "$VERSION"
+
+  update-website:
+    name: Update dev.manator.org
+    needs: [build, publish-curseforge, publish-modrinth]
+    if: needs.publish-curseforge.outputs.published == 'true' || needs.publish-modrinth.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Send the version, features and commands
+        env:
+          MINECRAFT_RELEASE_TOKEN: ${{ secrets.MINECRAFT_RELEASE_TOKEN }}
+          WEBSITE_API_URL: https://dev.manator.org/api/public/minecraft-plugins/invtweaks
+          VERSION: ${{ needs.build.outputs.version }}
+        run: .github/scripts/update-website.sh "$VERSION"
