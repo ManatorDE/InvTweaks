@@ -23,7 +23,6 @@ import de.manator.invtweaks.sorting.ItemSorter;
 class HandRefillTest extends MockServerTest {
 
 	private static final int SPARE_SLOT = 15;
-	private static final ItemStack SPARE_STONE = new ItemStack(Material.STONE, 30);
 
 	@ParameterizedTest
 	@EnumSource(names = { "HAND", "OFF_HAND" })
@@ -31,11 +30,11 @@ class HandRefillTest extends MockServerTest {
 		EquipmentSlot other = hand == EquipmentSlot.HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
 		inv.setItem(other, new ItemStack(Material.DIAMOND_SWORD));
 		inv.setItem(hand, new ItemStack(Material.STONE));
-		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		inv.setItem(SPARE_SLOT, spareStone());
 
 		place(Material.STONE, hand);
 
-		assertEquals(SPARE_STONE, inv.getItem(hand));
+		assertEquals(spareStone(), inv.getItem(hand));
 		assertEquals(new ItemStack(Material.DIAMOND_SWORD), inv.getItem(other));
 		assertEmpty(SPARE_SLOT);
 	}
@@ -43,12 +42,12 @@ class HandRefillTest extends MockServerTest {
 	@Test
 	void nothingIsRefilledWhileBlocksAreLeft() {
 		inv.setItemInMainHand(new ItemStack(Material.STONE, 2));
-		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		inv.setItem(SPARE_SLOT, spareStone());
 
 		place(Material.STONE, EquipmentSlot.HAND);
 
 		assertEquals(new ItemStack(Material.STONE), inv.getItemInMainHand());
-		assertEquals(SPARE_STONE, inv.getItem(SPARE_SLOT));
+		assertEquals(spareStone(), inv.getItem(SPARE_SLOT));
 	}
 
 	@Test
@@ -76,7 +75,7 @@ class HandRefillTest extends MockServerTest {
 	@Test
 	void cancelledPlacingKeepsTheLastBlock() {
 		inv.setItemInMainHand(new ItemStack(Material.STONE));
-		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		inv.setItem(SPARE_SLOT, spareStone());
 		BlockPlaceEvent event = placeEvent(Material.STONE, EquipmentSlot.HAND);
 		event.setCancelled(true);
 
@@ -89,7 +88,7 @@ class HandRefillTest extends MockServerTest {
 	@Test
 	void nothingIsRefilledWhenTheItemStaysInTheHand() {
 		inv.setItemInMainHand(new ItemStack(Material.STONE));
-		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		inv.setItem(SPARE_SLOT, spareStone());
 
 		server.getPluginManager().callEvent(placeEvent(Material.STONE, EquipmentSlot.HAND));
 		server.getScheduler().performOneTick();
@@ -158,11 +157,11 @@ class HandRefillTest extends MockServerTest {
 	void playersCanTurnTheRefillOffForThemselves() {
 		runCommand("sort refill");
 		inv.setItemInMainHand(new ItemStack(Material.STONE));
-		inv.setItem(SPARE_SLOT, SPARE_STONE);
+		inv.setItem(SPARE_SLOT, spareStone());
 
 		place(Material.STONE, EquipmentSlot.HAND);
 
-		assertEquals(SPARE_STONE, inv.getItem(SPARE_SLOT));
+		assertEquals(spareStone(), inv.getItem(SPARE_SLOT));
 	}
 
 	/** Spigot has no scheduler per player. */
@@ -178,7 +177,7 @@ class HandRefillTest extends MockServerTest {
 
 	private void assertNothingMoved() {
 		assertEquals(new ItemStack(Material.STONE), inv.getItemInMainHand());
-		assertEquals(SPARE_STONE, inv.getItem(SPARE_SLOT));
+		assertEquals(spareStone(), inv.getItem(SPARE_SLOT));
 	}
 
 	private void assertEmpty(int slot) {
@@ -206,6 +205,11 @@ class HandRefillTest extends MockServerTest {
 			inv.setItem(slot, item.getAmount() == 1 ? null : new ItemStack(item.getType(), item.getAmount() - 1));
 		}
 		server.getScheduler().performOneTick();
+	}
+
+	/** Not a constant, because items can only be created once the server is running. */
+	private static ItemStack spareStone() {
+		return new ItemStack(Material.STONE, 30);
 	}
 
 	private static ItemStack enchanted(Enchantment enchantment, int level) {
