@@ -16,8 +16,8 @@ public class Main extends JavaPlugin {
 	public void onEnable() {
 		getLogger().info("Registering events...");
 		Bukkit.getPluginManager().registerEvents(new InvCloseEvent(getDataFolder()), this);
-		Bukkit.getPluginManager().registerEvents(new ItemBreakEvent(), this);
-		Bukkit.getPluginManager().registerEvents(new BlockPlaceEvent(), this);
+		Bukkit.getPluginManager().registerEvents(new ItemBreakEvent(this), this);
+		Bukkit.getPluginManager().registerEvents(new BlockPlaceEvent(this), this);
 		getLogger().info("Done!");
 		getLogger().info("Registering commands...");
 		Bukkit.getPluginCommand("sort").setExecutor(new SortCMD());

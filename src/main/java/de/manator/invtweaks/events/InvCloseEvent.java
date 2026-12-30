@@ -2,11 +2,17 @@ package de.manator.invtweaks.events;
 
 import java.io.File;
 
+import org.bukkit.block.DoubleChest;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
 import de.manator.invtweaks.Config;
@@ -22,6 +28,9 @@ public class InvCloseEvent implements Listener {
 	@EventHandler
 	public void onInvClose(InventoryCloseEvent e) {
 		Inventory inv = e.getInventory();
+		if (!isRealContainer(inv, e.getPlayer())) {
+			return;
+		}
 
 		if (inv.getType() == InventoryType.CHEST && Config.isSortingEnabled(dataFolder, Config.CHEST)) {
 			ItemStack[] contents = inv.getContents();
@@ -44,6 +53,17 @@ public class InvCloseEvent implements Listener {
 			bubbleSort(contents);
 			inv.setContents(contents);
 		}
+	}
+
+	/** Menus of other plugins use the same inventory types, but do not belong to a block or a vehicle. */
+	private static boolean isRealContainer(Inventory inv, HumanEntity player) {
+		if (inv.getType() == InventoryType.ENDER_CHEST) {
+			return inv.equals(player.getEnderChest());
+		}
+		InventoryHolder holder = inv.getHolder();
+		// Donkeys and llamas report a chest too, but their first slots are for the saddle and the decoration
+		return holder instanceof BlockInventoryHolder || holder instanceof DoubleChest
+				|| holder instanceof Vehicle && !(holder instanceof AbstractHorse);
 	}
 
 	private void bubbleSort(ItemStack[] arr) {

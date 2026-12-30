@@ -12,3 +12,10 @@ commands:
   invtweaks:
     description: Base command for configs
     permission: invtweaks.base
+permissions:
+  invtweaks.sort:
+    description: Allows sorting your own inventory
+    default: true
+  invtweaks.base:
+    description: Allows changing the config
+    default: op

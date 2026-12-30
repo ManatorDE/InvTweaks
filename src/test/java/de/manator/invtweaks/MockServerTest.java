@@ -1,11 +1,12 @@
 package de.manator.invtweaks;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.util.Arrays;
 
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,21 +24,25 @@ abstract class MockServerTest {
 	protected Main plugin;
 	protected PlayerMock player;
 	protected PlayerInventoryMock inv;
+	private Inventory enderChest;
 
 	@BeforeEach
 	void startServer() {
 		server = MockBukkit.mock();
 		plugin = MockBukkit.load(Main.class);
-		// MockBukkit creates the empty data folder in advance, a real server leaves that to the plugin
-		assertTrue(plugin.getDataFolder().delete());
-		Config.createConfig(plugin.getDataFolder());
 		player = new PlayerMock(server, "Tester") {
 			@Override
 			public PlayerInventoryMock getInventory() {
 				return inv;
 			}
+
+			@Override
+			public Inventory getEnderChest() {
+				return enderChest;
+			}
 		};
 		inv = new StoragePlayerInventory(player);
+		enderChest = inventory(player, InventoryType.ENDER_CHEST);
 		server.addPlayer(player);
 		player.setOp(true);
 	}
@@ -52,9 +57,19 @@ abstract class MockServerTest {
 		player.closeInventory();
 	}
 
+	/** A container that stands in the world, or the player's own ender chest. */
+	protected Inventory container(InventoryType type) {
+		if (type == InventoryType.ENDER_CHEST) {
+			return player.getEnderChest();
+		}
+		Block block = player.getWorld().getBlockAt(0, 20, 0);
+		block.setType(Material.valueOf(type.name()));
+		return inventory((InventoryHolder) block.getState(), type);
+	}
+
 	/** Returns a copy of the contents like a real server does, MockBukkit returns the live array. */
-	protected static Inventory container(InventoryType type) {
-		return new InventoryMock(null, type) {
+	protected static Inventory inventory(InventoryHolder holder, InventoryType type) {
+		return new InventoryMock(holder, type) {
 			@Override
 			public ItemStack[] getContents() {
 				return super.getContents().clone();

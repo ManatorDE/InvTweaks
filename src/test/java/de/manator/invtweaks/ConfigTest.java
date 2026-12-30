@@ -54,6 +54,15 @@ class ConfigTest {
 	}
 
 	@Test
+	void createsTheConfigInAnExistingFolder() throws IOException {
+		Files.createDirectories(dataFolder.toPath());
+
+		Config.createConfig(dataFolder);
+
+		assertTrue(Config.isSortingEnabled(dataFolder, Config.CHEST));
+	}
+
+	@Test
 	void readingCreatesAMissingConfig() {
 		assertTrue(Config.isSortingEnabled(dataFolder, Config.CHEST));
 		assertTrue(Files.exists(configFile));

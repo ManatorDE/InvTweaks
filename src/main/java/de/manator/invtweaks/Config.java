@@ -20,7 +20,7 @@ public class Config {
 	public final static int ENDER = 3;
 
 	public static void createConfig(File dataFolder) {
-		if (!dataFolder.exists()) {
+		if (!configExists(dataFolder)) {
 			dataFolder.mkdirs();
 
 			File config = new File(dataFolder.getAbsolutePath() + path);

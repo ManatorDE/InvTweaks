@@ -4,7 +4,8 @@ This plugin adds simple inventory sorting and more to your bukkit/spigot/paper s
 # Commands:
 | Command | Description | Permission |
 |---|---|---|
-| /sort | Sorts your own inventory!| invtweaks.sort |
+| /sort | Sorts your own inventory!| invtweaks.sort (everyone) |
+| /invtweaks | Turns the sorting of chests, barrels, shulker boxes and ender chests on or off | invtweaks.base (operators) |
 
 # Features:
 - Adds autosorting to your chests and barrels!
