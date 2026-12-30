@@ -1,0 +1,64 @@
+{
+  "slug": "invtweaks",
+  "features": [
+    {
+      "name": "Inventory Sorting",
+      "features": [
+        "Sort your inventory by command or click",
+        "Lock slots that sorting should leave out",
+        "Sort by category, name or amount"
+      ]
+    },
+    {
+      "name": "Autosorting",
+      "features": [
+        "Sorts chests, barrels, shulker boxes and ender chests when they are closed",
+        "Every player can turn it off for themselves"
+      ]
+    },
+    {
+      "name": "Stash",
+      "features": [
+        "Moves items into containers nearby that already hold the same items"
+      ]
+    },
+    {
+      "name": "Refill",
+      "features": [
+        "Replaces broken tools in your hand",
+        "Refills your hand after the last block or food"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "base": "sort",
+      "permission": "invtweaks.sort",
+      "args": [
+        { "command": "", "description": "Sorts your inventory!", "aliases": [] },
+        { "command": "auto", "description": "Toggles the autosorting for you!", "aliases": [] },
+        { "command": "refill", "description": "Toggles refilling your hand for you!", "aliases": [] },
+        { "command": "click", "description": "Toggles sorting by click for you!", "aliases": [] },
+        { "command": "lock", "description": "Opens a menu to lock slots of your inventory!", "aliases": [] }
+      ]
+    },
+    {
+      "base": "stash",
+      "permission": "invtweaks.stash",
+      "args": [
+        { "command": "", "description": "Moves items into containers nearby that already hold the same items!", "aliases": [] }
+      ]
+    },
+    {
+      "base": "invtweaks",
+      "permission": "invtweaks.base",
+      "args": [
+        { "command": "togglechestsorting", "description": "Toggles the chest autosorting!", "aliases": [] },
+        { "command": "togglebarrelsorting", "description": "Toggles the barrel autosorting!", "aliases": [] },
+        { "command": "toggleshulkersorting", "description": "Toggles the shulker box autosorting!", "aliases": [] },
+        { "command": "toggleendersorting", "description": "Toggles the ender chest autosorting!", "aliases": [] },
+        { "command": "reload", "description": "Reloads the config!", "aliases": [] }
+      ]
+    }
+  ]
+}
