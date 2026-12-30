@@ -32,16 +32,27 @@ CI runs them on several Minecraft versions. Spigot and Folia are not covered.
 
 ## Publishing a version
 
-**Merging a new version into `main` publishes it.** As soon as all checks succeed, GitHub Actions uploads it to CurseForge and Modrinth, announces it on Discord and updates dev.manator.org.
+**Merging into one of these branches publishes.** All checks run again before that. If one of them fails, nothing is published.
+
+| Branch | Channel | Published version |
+|---|---|---|
+| `main` | Stable | `1.0.0`, the version from `pom.xml` |
+| `beta` | Beta | `1.0.0-beta.1`, `1.0.0-beta.2` and so on |
+| `alpha` | Alpha | `1.0.0-alpha.1`, `1.0.0-alpha.2` and so on |
+
+The version in `pom.xml` stays the same on all branches, the pipeline adds the rest itself. Alpha and beta are optional.
 
 Versions follow `major.minor.patch`: major for breaking changes, minor for larger updates with new features, patch for hotfixes and small additions.
 
-1. Raise the version in `pom.xml`. `plugin.yml` takes it from there.
-2. Add a section `## <version>` to `CHANGELOG.md`. It is published as the changelog.
-3. For new Minecraft versions, extend `GAME_VERSIONS` and the versions of the `e2e` job in `.github/workflows/ci.yml`.
+1. Raise the version in `pom.xml`, once for each stable version. `plugin.yml` takes it from there.
+2. Add a section `## <version>` to `CHANGELOG.md`. Alpha and beta versions use the same section, so keep it up to date.
+3. For new Minecraft versions, extend `.github/builds.json` and the versions of the `e2e` job in `.github/workflows/ci.yml`.
 4. If features or commands changed, update `website/invtweaks.json`. It is the entry on dev.manator.org.
-5. Merge into `main`.
+5. For alpha and beta, describe the known risks in `.github/discord/known-risks.md`. They are part of the message on Discord. The texts of the messages are in the same folder.
+6. Merge into `alpha`, `beta` or `main`.
 
-A version published on CurseForge gets the Git tag `v<version>`. Versions that a site already has are not published there again, so merges without a new version publish nothing.
+The pipeline uploads the version to CurseForge and Modrinth, announces it on Discord and updates dev.manator.org. A new alpha or beta replaces the message of the previous one on Discord. A version published on CurseForge gets the Git tag `v<version>`. Don't delete these tags, because the pipeline finds the next number with them.
+
+Nothing is published if the version is already published as stable, or if `alpha` or `beta` only got changes to tests, workflows or documentation.
 
 The repository secrets `CURSEFORGE_TOKEN` and `MODRINTH_TOKEN` are required. Without `DISCORD_WEBHOOK_URL` or `MINECRAFT_RELEASE_TOKEN`, only that step is skipped.

@@ -1,6 +1,6 @@
 # Changelog
 
-The section of a version is published as its changelog on CurseForge, Modrinth, Discord and dev.manator.org.
+The section of a version is published as its changelog, also for its alpha and beta versions.
 
 ## 1.0.0
 
