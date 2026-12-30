@@ -6,6 +6,9 @@ It needs Minecraft 1.21.11 or newer and Java 21 or newer.
 # Features:
 - Sorts chests, barrels, shulker boxes and ender chests when you close them
 - Sorts your own inventory with a command
+- Sorts the open container or your inventory when you right click an empty slot with shift
+- Moves items into containers nearby that already hold the same items
+- Keeps the slots that you locked out of sorting and moving
 - Replaces broken tools in your hand, preferably with one that has the same enchantments
 - Refills your hand when you placed your last block or ate your last food
 - Every player can turn these off for themselves
@@ -17,8 +20,11 @@ It needs Minecraft 1.21.11 or newer and Java 21 or newer.
 | /sort | Sorts your own inventory, without the hotbar | invtweaks.sort (everyone) |
 | /sort auto | Turns automatic container sorting on or off for you | invtweaks.sort (everyone) |
 | /sort refill | Turns refilling your hand on or off for you | invtweaks.sort (everyone) |
+| /sort click | Turns sorting by click on or off for you | invtweaks.sort (everyone) |
+| /sort lock | Opens a menu in which you lock slots of your inventory | invtweaks.sort (everyone) |
+| /stash | Moves items from your inventory, without the hotbar, into containers nearby | invtweaks.stash (everyone) |
 | /invtweaks togglechestsorting | Turns chest sorting on or off for the server. The same works with `togglebarrelsorting`, `toggleshulkersorting` and `toggleendersorting` | invtweaks.base (operators) |
 | /invtweaks reload | Reloads `config.yml` | invtweaks.base (operators) |
 
 # Config:
-`config.yml` sets which containers are sorted, whether items are sorted by category, name or amount, and the order of the categories. Settings from older versions are taken over automatically.
+`config.yml` sets which containers are sorted, whether items are sorted by category, name or amount, the order of the categories, whether players can sort by click, and how far `/stash` reaches. Settings from older versions are taken over automatically.

@@ -18,7 +18,11 @@ public final class Messages {
 	}
 
 	public static void send(CommandSender receiver, String key, Object... args) {
-		sendText(receiver, bundle(receiver).getString(key).formatted(args));
+		sendText(receiver, get(receiver, key).formatted(args));
+	}
+
+	public static String get(CommandSender reader, String key) {
+		return bundle(reader).getString(key);
 	}
 
 	/** Tells the receiver that the feature with the given key was turned on or off. */

@@ -20,6 +20,8 @@ import de.manator.invtweaks.sorting.SortMode;
 public class SettingsStore {
 
 	private static final String CONFIG_FILE = "config.yml";
+	/** Folia only allows access to blocks close to the player. */
+	private static final int MAX_STASH_RADIUS = 16;
 
 	private final JavaPlugin plugin;
 	private volatile Settings current;
@@ -83,7 +85,9 @@ public class SettingsStore {
 				order.add(category);
 			}
 		}
-		return new Settings(autoSorted, new ItemSorter(mode == null ? SortMode.CATEGORY : mode, order));
+		int radius = Math.max(1, Math.min(MAX_STASH_RADIUS, config.getInt("stash-radius")));
+		return new Settings(autoSorted, new ItemSorter(mode == null ? SortMode.CATEGORY : mode, order),
+				config.getBoolean("click-sort"), radius);
 	}
 
 	private <T extends Enum<T>> T parse(Class<T> type, String name) {

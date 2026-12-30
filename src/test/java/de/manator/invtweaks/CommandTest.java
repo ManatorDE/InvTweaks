@@ -31,9 +31,10 @@ class CommandTest extends MockServerTest {
 		assertTrue(ItemSorter.isEmpty(inv.getItem(35)));
 	}
 
-	@Test
-	void sortIsOnlyForPlayers() {
-		server.dispatchCommand(server.getConsoleSender(), "sort");
+	@ParameterizedTest
+	@ValueSource(strings = { "sort", "stash" })
+	void playerCommandsAreOnlyForPlayers(String command) {
+		server.dispatchCommand(server.getConsoleSender(), command);
 
 		assertEquals("[InvTweaks] Only players can use this command.",
 				server.getConsoleSender().nextMessage());
@@ -44,7 +45,8 @@ class CommandTest extends MockServerTest {
 			"invtweaks togglebarrelsorting, Barrel sorting, false",
 			"invtweaks toggleshulkersorting, Shulker box sorting, true",
 			"invtweaks toggleendersorting, Ender chest sorting, true", "sort auto, Automatic sorting for you, false",
-			"sort refill, Refilling your hand, false" })
+			"sort refill, Refilling your hand, false",
+			"sort click, Sorting by click, false" })
 	void togglesReportTheNewState(String command, String feature, boolean firstState) {
 		for (boolean enabled : new boolean[] { firstState, !firstState }) {
 			runCommand(command);
@@ -78,12 +80,12 @@ class CommandTest extends MockServerTest {
 	void wrongSortCommandsShowTheUsage() {
 		runCommand("sort unknown");
 
-		assertSaid("", "Usage: /sort [auto|refill]");
+		assertSaid("", "Usage: /sort [auto|refill|click|lock]");
 	}
 
 	@Test
 	void tabCompletionOffersTheMatchingSubcommands() {
-		assertEquals(List.of("auto", "refill"), server.getCommandTabComplete(player, "sort "));
+		assertEquals(List.of("auto", "refill", "click", "lock"), server.getCommandTabComplete(player, "sort "));
 		assertEquals(List.of("refill"), server.getCommandTabComplete(player, "sort r"));
 		assertEquals(List.of(), server.getCommandTabComplete(player, "sort auto "));
 		assertEquals(List.of("reload"), server.getCommandTabComplete(player, "invtweaks re"));
@@ -95,6 +97,7 @@ class CommandTest extends MockServerTest {
 		player.setOp(false);
 
 		assertTrue(player.hasPermission("invtweaks.sort"));
+		assertTrue(player.hasPermission("invtweaks.stash"));
 		assertFalse(player.hasPermission("invtweaks.base"));
 	}
 

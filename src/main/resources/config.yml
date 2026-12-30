@@ -18,3 +18,10 @@ categories:
   - food
   - potions
   - misc
+
+# Whether a right click with shift on an empty slot sorts the inventory or container.
+# Players can turn this off for themselves with /sort click.
+click-sort: true
+
+# How many blocks away /stash looks for containers, from 1 to 16
+stash-radius: 8

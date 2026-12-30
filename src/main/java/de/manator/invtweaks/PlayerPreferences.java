@@ -11,7 +11,7 @@ import org.bukkit.plugin.Plugin;
 public class PlayerPreferences {
 
 	public enum Preference {
-		AUTO, REFILL
+		AUTO, REFILL, CLICK
 	}
 
 	private final Plugin plugin;
