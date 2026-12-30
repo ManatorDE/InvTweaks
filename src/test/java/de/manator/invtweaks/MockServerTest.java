@@ -1,21 +1,19 @@
 package de.manator.invtweaks;
 
-import java.util.Arrays;
+import java.lang.reflect.Proxy;
 
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-
-import be.seeseemelk.mockbukkit.MockBukkit;
-import be.seeseemelk.mockbukkit.ServerMock;
-import be.seeseemelk.mockbukkit.entity.PlayerMock;
-import be.seeseemelk.mockbukkit.inventory.InventoryMock;
-import be.seeseemelk.mockbukkit.inventory.PlayerInventoryMock;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.mockbukkit.mockbukkit.inventory.InventoryMock;
 
 /** Loads the whole plugin into a simulated server, with one operator online. */
 abstract class MockServerTest {
@@ -23,38 +21,20 @@ abstract class MockServerTest {
 	protected ServerMock server;
 	protected Main plugin;
 	protected PlayerMock player;
-	protected PlayerInventoryMock inv;
-	private Inventory enderChest;
+	protected PlayerInventory inv;
 
 	@BeforeEach
 	void startServer() {
 		server = MockBukkit.mock();
 		plugin = MockBukkit.load(Main.class);
-		player = new PlayerMock(server, "Tester") {
-			@Override
-			public PlayerInventoryMock getInventory() {
-				return inv;
-			}
-
-			@Override
-			public Inventory getEnderChest() {
-				return enderChest;
-			}
-		};
-		inv = new StoragePlayerInventory(player);
-		enderChest = inventory(player, InventoryType.ENDER_CHEST);
-		server.addPlayer(player);
+		player = server.addPlayer();
 		player.setOp(true);
+		inv = player.getInventory();
 	}
 
 	@AfterEach
 	void stopServer() {
 		MockBukkit.unmock();
-	}
-
-	protected void openAndClose(Inventory container) {
-		player.openInventory(container);
-		player.closeInventory();
 	}
 
 	/** A container that stands in the world, or the player's own ender chest. */
@@ -64,33 +44,19 @@ abstract class MockServerTest {
 		}
 		Block block = player.getWorld().getBlockAt(0, 20, 0);
 		block.setType(Material.valueOf(type.name()));
-		return inventory((InventoryHolder) block.getState(), type);
+		return new InventoryMock((InventoryHolder) block.getState(), type);
 	}
 
-	/** Returns a copy of the contents like a real server does, MockBukkit returns the live array. */
-	protected static Inventory inventory(InventoryHolder holder, InventoryType type) {
-		return new InventoryMock(holder, type) {
-			@Override
-			public ItemStack[] getContents() {
-				return super.getContents().clone();
-			}
-		};
+	/** An entity with an inventory, of which the plugin only looks at the type. */
+	protected static InventoryHolder holder(Class<? extends InventoryHolder> type) {
+		return (InventoryHolder) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type },
+				(proxy, method, args) -> {
+					throw new UnsupportedOperationException(method.getName());
+				});
 	}
 
-	/** Adds the method that MockBukkit does not implement for player inventories. */
-	private static final class StoragePlayerInventory extends PlayerInventoryMock {
-
-		StoragePlayerInventory(PlayerMock holder) {
-			super(holder);
-		}
-
-		@Override
-		public void setStorageContents(ItemStack[] items) {
-			ItemStack[] contents = Arrays.copyOf(getContents(), getSize());
-			System.arraycopy(items, 0, contents, 0, items.length);
-			setContents(contents);
-		}
-
+	protected void runCommand(String command) {
+		player.performCommand(command);
 	}
 
 }

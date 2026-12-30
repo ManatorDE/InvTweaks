@@ -3,12 +3,12 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>InvTweaks</groupId>
   <artifactId>InvTweaks</artifactId>
-  <version>0.0.4</version>
+  <version>1.0.0</version>
 
   <properties>
-    <maven.compiler.release>17</maven.compiler.release>
+    <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <spigot.version>1.19-R0.1-SNAPSHOT</spigot.version>
+    <spigot.version>1.21.11-R0.1-SNAPSHOT</spigot.version>
     <coverage.line.minimum>0.90</coverage.line.minimum>
     <coverage.branch.minimum>0.80</coverage.branch.minimum>
   </properties>
@@ -26,17 +26,24 @@
   </repositories>
 
   <dependencies>
-    <!-- Must stay before spigot-api, so that the tests run against MockBukkit's own API version -->
+    <!-- MockBukkit and paper-api must stay before spigot-api, so that the tests use the API that MockBukkit needs. The
+         plugin itself is compiled against spigot-api only, which keeps it running on Spigot. -->
     <dependency>
-      <groupId>com.github.seeseemelk</groupId>
-      <artifactId>MockBukkit-v1.19</artifactId>
-      <version>3.1.0</version>
+      <groupId>org.mockbukkit.mockbukkit</groupId>
+      <artifactId>mockbukkit-v1.21</artifactId>
+      <version>4.116.3</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.papermc.paper</groupId>
+      <artifactId>paper-api</artifactId>
+      <version>${spigot.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
-      <version>5.14.5</version>
+      <version>6.0.3</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -141,18 +148,12 @@
             <goals>
               <goal>check</goal>
             </goals>
-            <configuration>
-              <excludeFromFailureFile>config/pmd-baseline.properties</excludeFromFailureFile>
-            </configuration>
           </execution>
           <execution>
             <id>cpd</id>
             <goals>
               <goal>cpd-check</goal>
             </goals>
-            <configuration>
-              <excludeFromFailureFile>config/cpd-baseline.properties</excludeFromFailureFile>
-            </configuration>
           </execution>
         </executions>
       </plugin>
